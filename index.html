@@ -3,223 +3,201 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Audio Service Stock App</title>
+  <title>Audio Shop Stock</title>
   <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #f0f2f5; margin: 0; padding: 14px; color: #1a1a1a; padding-bottom: 80px; }
-    .container { max-width: 650px; margin: 0 auto; }
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { background: #f0f2f5; margin: 0; padding: 14px; padding-bottom: 80px; }
+    .container { max-width: 600px; margin: 0 auto; }
     header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     h1 { font-size: 1.3rem; margin: 0; }
-    .icon-btn { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 8px 14px; font-size: 0.9rem; cursor: pointer; font-weight: 600; }
-    .controls { display: flex; gap: 8px; margin-bottom: 12px; }
-    input[type="text"], input[type="number"], select { width: 100%; padding: 11px; font-size: 1rem; border: 1px solid #ccc; border-radius: 8px; background: #fff; }
+    .btn { background: #1a73e8; color: #fff; border: none; border-radius: 8px; padding: 9px 14px; font-weight: 600; cursor: pointer; }
+    .btn-gray { background: #e4e6eb; color: #222; }
+    input, select { width: 100%; padding: 10px; font-size: 1rem; border: 1px solid #ccc; border-radius: 8px; margin-bottom: 10px; }
     .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
     .tab { flex: 1; padding: 9px; border: none; border-radius: 8px; background: #e4e6eb; font-weight: 600; cursor: pointer; }
     .tab.active { background: #1a73e8; color: #fff; }
-    .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: center; }
-    .part-info h3 { margin: 0 0 4px 0; font-size: 1.05rem; }
-    .part-info p { margin: 0; font-size: 0.82rem; color: #555; }
-    .right-side { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-    .qty { font-size: 1.2rem; font-weight: 700; }
-    .badge { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 12px; }
+    .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .card h3 { margin: 0 0 4px 0; font-size: 1.05rem; }
+    .card p { margin: 0; font-size: 0.85rem; color: #555; }
+    .badge { font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 12px; }
     .ok { background: #e6f4ea; color: #137333; }
     .low { background: #fce8e6; color: #c5221f; }
-    .action-btn { background: #1a73e8; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
-    .fab { position: fixed; bottom: 20px; right: 20px; background: #137333; color: #fff; border: none; border-radius: 50px; padding: 14px 20px; font-size: 1rem; font-weight: 700; box-shadow: 0 4px 10px rgba(0,0,0,0.2); cursor: pointer; }
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; padding: 16px; z-index: 100; }
-    .modal-box { background: #fff; border-radius: 12px; padding: 18px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
-    .modal-box h2 { margin: 0 0 4px 0; font-size: 1.15rem; }
-    label { font-size: 0.82rem; font-weight: 600; color: #444; margin-bottom: -6px; }
-    .row-btns { display: flex; gap: 8px; margin-top: 6px; }
-    .btn-save { flex: 1; background: #1a73e8; color: #fff; border: none; padding: 12px; border-radius: 8px; font-weight: 700; font-size: 1rem; cursor: pointer; }
-    .btn-cancel { background: #e4e6eb; color: #333; border: none; padding: 12px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
-    .status-msg { text-align: center; font-size: 0.85rem; color: #1a73e8; font-weight: 600; margin-bottom: 8px; }
+    .fab { position: fixed; bottom: 20px; right: 20px; background: #137333; color: #fff; border: none; border-radius: 50px; padding: 14px 20px; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; padding: 16px; z-index: 99; }
+    .modal-box { background: #fff; border-radius: 12px; padding: 18px; width: 100%; max-width: 400px; }
+    .row { display: flex; gap: 8px; }
   </style>
 </head>
 <body>
 <div class="container">
   <header>
-    <h1>Audio Shop App</h1>
-    <button class="icon-btn" id="btn-token">Token</button>
+    <h1>Audio Shop Stock</h1>
+    <button class="btn btn-gray" id="open-cfg">Token</button>
   </header>
-
-  <div id="status-bar" class="status-msg"></div>
-
-  <div class="controls">
-    <input type="text" id="search" placeholder="Search part, ID, or specs...">
-  </div>
-
+  <input type="text" id="search" placeholder="Search part or ID...">
   <div class="tabs">
-    <button class="tab active" id="tab-all">All Parts</button>
-    <button class="tab" id="tab-low">Low Stock Only</button>
+    <button class="tab active" id="t-all">All Parts</button>
+    <button class="tab" id="t-low">Low Stock</button>
   </div>
-
-  <div id="stock-list">Loading inventory...</div>
+  <div id="list">Loading...</div>
 </div>
 
-<button class="fab" id="btn-new-part">+ New Part</button>
+<button class="fab" id="open-np">+ New Part</button>
 
-<div class="modal" id="tx-modal">
+<div class="modal" id="m-cfg">
   <div class="modal-box">
-    <h2 id="tx-title">Update Stock</h2>
+    <h3>GitHub Token</h3>
+    <input type="text" id="c-owner" value="kevin-beep1601" placeholder="Username">
+    <input type="text" id="c-repo" value="First_repo" placeholder="Repo">
+    <input type="text" id="c-token" placeholder="Paste github_pat_... here">
+    <div class="row">
+      <button class="btn btn-gray" onclick="hideModals()">Close</button>
+      <button class="btn" id="save-cfg" style="flex:1">Save & Connect</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="m-tx">
+  <div class="modal-box">
+    <h3 id="tx-head">Update Stock</h3>
     <input type="hidden" id="tx-id">
-    <label>Transaction Type</label>
     <select id="tx-type">
       <option value="OUT">OUT - Used in Repair (-)</option>
-      <option value="IN">IN - Purchased New Stock (+)</option>
+      <option value="IN">IN - Purchased Stock (+)</option>
     </select>
-    <label>Quantity</label>
-    <input type="number" id="tx-qty" value="1" min="1">
-    <label>Job Card No. / Bill No.</label>
-    <input type="text" id="tx-job" placeholder="e.g., JC-105 or PUR-12">
-    <label>Audio Set Model</label>
-    <input type="text" id="tx-model" placeholder="e.g., Yamaha Amp / Sony Set">
-    <label>Notes (Optional)</label>
-    <input type="text" id="tx-notes" placeholder="e.g., Left channel output">
-    <div class="row-btns">
-      <button class="btn-cancel" id="tx-cancel">Cancel</button>
-      <button class="btn-save" id="tx-save-btn">Save Entry</button>
+    <input type="number" id="tx-qty" value="1" min="1" placeholder="Quantity">
+    <input type="text" id="tx-job" placeholder="Job Card / Bill No">
+    <input type="text" id="tx-model" placeholder="Audio Set Model">
+    <input type="text" id="tx-notes" placeholder="Notes">
+    <div class="row">
+      <button class="btn btn-gray" onclick="hideModals()">Cancel</button>
+      <button class="btn" id="save-tx" style="flex:1">Save</button>
     </div>
   </div>
 </div>
 
-<div class="modal" id="part-modal">
+<div class="modal" id="m-np">
   <div class="modal-box">
-    <h2>Add New Spare Part</h2>
-    <label>Part ID</label>
-    <input type="text" id="np-id" placeholder="e.g., AUD-008">
-    <label>Part Name</label>
-    <input type="text" id="np-name" placeholder="e.g., 2SC5200 Transistor">
-    <label>Category</label>
-    <input type="text" id="np-cat" placeholder="e.g., Semiconductors / ICs / Capacitors">
-    <label>Specs / Compatibility</label>
-    <input type="text" id="np-specs" placeholder="e.g., NPN 150W Toshiba">
-    <label>Low Stock Alert Level</label>
-    <input type="number" id="np-reorder" value="5">
-    <label>Unit Cost (INR)</label>
-    <input type="number" id="np-cost" value="0">
-    <div class="row-btns">
-      <button class="btn-cancel" id="np-cancel">Cancel</button>
-      <button class="btn-save" id="np-save-btn">Add Part</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal" id="settings-modal">
-  <div class="modal-box">
-    <h2>GitHub Connection</h2>
-    <label>GitHub Username</label>
-    <input type="text" id="cfg-owner" value="kevin-beep1601">
-    <label>Repository Name</label>
-    <input type="text" id="cfg-repo" value="First_repo">
-    <label>Personal Access Token (github_pat_...)</label>
-    <input type="text" id="cfg-token" placeholder="Paste your token here">
-    <div class="row-btns">
-      <button class="btn-cancel" id="cfg-cancel">Close</button>
-      <button class="btn-save" id="cfg-save">Save & Connect</button>
+    <h3>Add New Part</h3>
+    <input type="text" id="np-id" placeholder="Part ID (e.g. AUD-008)">
+    <input type="text" id="np-name" placeholder="Part Name">
+    <input type="text" id="np-cat" placeholder="Category">
+    <input type="text" id="np-specs" placeholder="Specs">
+    <input type="number" id="np-min" value="5" placeholder="Low Stock Alert Level">
+    <input type="number" id="np-cost" value="0" placeholder="Unit Cost">
+    <div class="row">
+      <button class="btn btn-gray" onclick="hideModals()">Cancel</button>
+      <button class="btn" id="save-np" style="flex:1">Add Part</button>
     </div>
   </div>
 </div>
 
 <script>
-  var inventory = [];
-  var filterMode = 'ALL';
+  var items = [], mode = 'ALL';
+  var $ = function(id) { return document.getElementById(id); };
+  var clean = function(s) { return String(s || '').replace(/,/g, '-').trim(); };
+  function hideModals() { document.querySelectorAll('.modal').forEach(function(m) { m.style.display = 'none'; }); }
 
-  function getCfg() {
+  function cfg() {
     return {
-      owner: localStorage.getItem('gh_owner') || 'kevin-beep1601',
-      repo: localStorage.getItem('gh_repo') || 'First_repo',
-      token: localStorage.getItem('gh_token') || ''
+      o: localStorage.getItem('gh_o') || 'kevin-beep1601',
+      r: localStorage.getItem('gh_r') || 'First_repo',
+      t: localStorage.getItem('gh_t') || ''
     };
   }
 
-  function cleanText(str) {
-    return String(str || '').replace(/,/g, ' -').replace(/[\r\n]+/g, ' ').trim();
+  async function ghGet(file) {
+    var c = cfg();
+    var h = { 'Accept': 'application/vnd.github.v3+json' };
+    if (c.t) h['Authorization'] = 'Bearer ' + c.t;
+    var res = await fetch('https://github.com' + c.o + '/' + c.r + '/contents/' + file + '?t=' + Date.now(), { headers: h });
+    if (!res.ok) throw new Error('Error ' + res.status + ' loading ' + file);
+    var d = await res.json();
+    return { text: decodeURIComponent(escape(atob(d.content.replace(/\n/g, '')))), sha: d.sha };
   }
 
-  function setStatus(msg) {
-    document.getElementById('status-bar').innerText = msg;
-  }
-
-  async function fetchGitHubFile(filename) {
-    var cfg = getCfg();
-    var url = 'https://github.com' + cfg.owner + '/' + cfg.repo + '/contents/' + filename + '?t=' + Date.now();
-    var headers = { 'Accept': 'application/vnd.github.v3+json' };
-    if (cfg.token) headers['Authorization'] = 'Bearer ' + cfg.token;
-    var res = await fetch(url, { headers: headers });
-    if (!res.ok) throw new Error('Could not load ' + filename + ' (Status ' + res.status + ')');
-    var data = await res.json();
-    var decoded = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ''))));
-    return { content: decoded, sha: data.sha };
-  }
-
-  async function updateGitHubFile(filename, newContent, sha, commitMsg) {
-    var cfg = getCfg();
-    if (!cfg.token) {
-      openSettings();
-      throw new Error('Please paste your GitHub Token first.');
-    }
-    var url = 'https://github.com' + cfg.owner + '/' + cfg.repo + '/contents/' + filename;
-    var encoded = btoa(unescape(encodeURIComponent(newContent)));
-    var res = await fetch(url, {
+  async function ghPut(file, text, sha, msg) {
+    var c = cfg();
+    if (!c.t) { $('m-cfg').style.display = 'flex'; throw new Error('Enter Token first'); }
+    var res = await fetch('https://github.com' + c.o + '/' + c.r + '/contents/' + file, {
       method: 'PUT',
-      headers: {
-        'Authorization': 'Bearer ' + cfg.token,
-        'Accept': 'application/vnd.github.v3+json',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ message: commitMsg, content: encoded, sha: sha })
+      headers: { 'Authorization': 'Bearer ' + c.t, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg, content: btoa(unescape(encodeURIComponent(text))), sha: sha })
     });
-    if (!res.ok) {
-      var err = await res.json();
-      throw new Error(err.message || 'Save failed');
-    }
+    if (!res.ok) throw new Error('Save failed (' + res.status + ')');
   }
 
-  async function loadData() {
-    setStatus('Syncing with GitHub...');
+  async function load() {
+    $('list').innerText = 'Syncing...';
     try {
-      var results = await Promise.all([
-        fetchGitHubFile('items.csv'),
-        fetchGitHubFile('stock_log.csv')
-      ]);
-      var itemLines = results[0].content.trim().split('\n').slice(1);
-      var logLines = results[1].content.trim().split('\n').slice(1);
-
-      var totals = {};
-      logLines.forEach(function(line) {
-        if (!line.trim()) return;
-        var cols = line.split(',');
-        var id = (cols[1] || '').trim();
-        var type = (cols[2] || '').trim().toUpperCase();
-        var qty = parseInt(cols[3], 10) || 0;
-        if (!totals[id]) totals[id] = 0;
-        totals[id] += (type === 'IN' ? qty : -qty);
+      var res = await Promise.all([ghGet('items.csv'), ghGet('stock_log.csv')]);
+      var tot = {};
+      res[1].text.trim().split('\n').slice(1).forEach(function(l) {
+        var c = l.split(',');
+        if (c[1]) tot[c[1].trim()] = (tot[c[1].trim()] || 0) + (c[2].trim().toUpperCase() === 'IN' ? +c[3] : -c[3]);
       });
-
-      inventory = itemLines.filter(function(l) { return l.trim(); }).map(function(line) {
-        var cols = line.split(',');
-        var id = (cols[0] || '').trim();
-        var name = (cols[1] || '').trim();
-        var cat = (cols[2] || '').trim();
-        var specs = (cols[3] || '').trim();
-        var reorder = parseInt(cols[4], 10) || 0;
-        var stock = totals[id] || 0;
-        return { id: id, name: name, cat: cat, specs: specs, reorder: reorder, stock: stock };
+      items = res[0].text.trim().split('\n').slice(1).filter(Boolean).map(function(l) {
+        var c = l.split(',');
+        var id = c[0].trim();
+        return { id: id, name: c[1].trim(), specs: (c[3] || '').trim(), min: +(c[4] || 0), qty: tot[id] || 0 };
       });
-
-      setStatus('');
-      renderList();
+      draw();
     } catch (e) {
-      setStatus('');
-      document.getElementById('stock-list').innerHTML = '<p style="color:#c5221f;text-align:center;">' + e.message + '</p>';
+      $('list').innerHTML = '<p style="color:red">' + e.message + '</p>';
     }
   }
 
-  function renderList() {
-    var term = document.getElementById('search').value.toLowerCase();
-    var list = document.getElementById('stock-list');
+  function draw() {
+    var q = $('search').value.toLowerCase();
+    var out = items.filter(function(i) {
+      return (i.name.toLowerCase().includes(q) || i.id.toLowerCase().includes(q)) && (mode === 'ALL' || i.qty <= i.min);
+    });
+    $('list').innerHTML = out.length ? '' : 'No parts found.';
+    out.forEach(function(i) {
+      var low = i.qty <= i.min;
+      var div = document.createElement('div');
+      div.className = 'card';
+      div.innerHTML = '<div><h3>' + i.name + '</h3><p><b>' + i.id + '</b> ' + i.specs + '</p></div>' +
+        '<div style="text-align:right"><b>' + i.qty + '</b> <span class="badge ' + (low ? 'low' : 'ok') + '">' + (low ? 'LOW' : 'OK') + '</span><br>' +
+        '<button class="btn" style="margin-top:6px;padding:5px 10px;font-size:0.85rem">Edit Stock</button></div>';
+      div.querySelector('button').onclick = function() {
+        $('tx-id').value = i.id; $('tx-head').innerText = i.name; $('m-tx').style.display = 'flex';
+      };
+      $('list').appendChild(div);
+    });
+  }
 
-    var filtered = inventory.filter(function(item) {
-      var matchesSearch = item.name.toLowerCase().includes(term) ||
-      
+  $('open-cfg').onclick = function() { var c = cfg(); $('c-owner').value = c.o; $('c-repo').value = c.r; $('c-token').value = c.t; $('m-cfg').style.display = 'flex'; };
+  $('save-cfg').onclick = function() { localStorage.setItem('gh_o', $('c-owner').value.trim()); localStorage.setItem('gh_r', $('c-repo').value.trim()); localStorage.setItem('gh_t', $('c-token').value.trim()); hideModals(); load(); };
+  $('search').oninput = draw;
+  $('t-all').onclick = function() { mode = 'ALL'; $('t-all').classList.add('active'); $('t-low').classList.remove('active'); draw(); };
+  $('t-low').onclick = function() { mode = 'LOW'; $('t-low').classList.add('active'); $('t-all').classList.remove('active'); draw(); };
+  $('open-np').onclick = function() { $('np-id').value = 'AUD-' + String(items.length + 1).padStart(3, '0'); $('m-np').style.display = 'flex'; };
+
+  $('save-tx').onclick = async function() {
+    this.disabled = true;
+    try {
+      var f = await ghGet('stock_log.csv');
+      var row = [new Date().toISOString().split('T')[0], clean($('tx-id').value), $('tx-type').value, $('tx-qty').value, clean($('tx-job').value) || 'N/A', clean($('tx-model').value) || 'N/A', clean($('tx-notes').value) || '-'].join(',');
+      await ghPut('stock_log.csv', f.text.trim() + '\n' + row + '\n', f.sha, 'Update stock');
+      hideModals(); load();
+    } catch (e) { alert(e.message); }
+    this.disabled = false;
+  };
+
+  $('save-np').onclick = async function() {
+    this.disabled = true;
+    try {
+      var f = await ghGet('items.csv');
+      var row = [clean($('np-id').value), clean($('np-name').value), clean($('np-cat').value) || 'Parts', clean($('np-specs').value) || '-', $('np-min').value, $('np-cost').value].join(',');
+      await ghPut('items.csv', f.text.trim() + '\n' + row + '\n', f.sha, 'Add part');
+      hideModals(); load();
+    } catch (e) { alert(e.message); }
+    this.disabled = false;
+  };
+
+  if (!cfg().t) $('m-cfg').style.display = 'flex';
+  load();
+</script>
+</body>
+</html>
