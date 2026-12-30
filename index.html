@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Audio Service Stock App</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f0f2f5; margin: 0; padding: 14px; color: #1a1a1a; padding-bottom: 80px; }
+    .container { max-width: 650px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    h1 { font-size: 1.3rem; margin: 0; }
+    .icon-btn { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 8px 12px; font-size: 0.9rem; cursor: pointer; font-weight: 600; }
+    .controls { display: flex; gap: 8px; margin-bottom: 12px; }
+    input[type="text"], input[type="number"], select { width: 100%; padding: 11px; font-size: 1rem; border: 1px solid #ccc; border-radius: 8px; background: #fff; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab { flex: 1; padding: 9px; border: none; border-radius: 8px; background: #e4e6eb; font-weight: 600; cursor: pointer; }
+    .tab.active { background: #1a73e8; color: #fff; }
+    .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: center; }
+    .part-info h3 { margin: 0 0 4px 0; font-size: 1.05rem; }
+    .part-info p { margin: 0; font-size: 0.82rem; color: #555; }
+    .right-side { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .qty { font-size: 1.2rem; font-weight: 700; }
+    .badge { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 12px; }
+    .ok { background: #e6f4ea; color: #137333; }
+    .low { background: #fce8e6; color: #c5221f; }
+    .action-btn { background: #1a73e8; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .fab { position: fixed; bottom: 20px; right: 20px; background: #137333; color: #fff; border: none; border-radius: 50px; padding: 14px 20px; font-size: 1rem; font-weight: 700; box-shadow: 0 4px 10px rgba(0,0,0,0.2); cursor: pointer; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; padding: 16px; z-index: 100; }
+    .modal-box { background: #fff; border-radius: 12px; padding: 18px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
+    .modal-box h2 { margin: 0 0 4px 0; font-size: 1.15rem; }
+    label { font-size: 0.82rem; font-weight: 600; color: #444; margin-bottom: -6px; }
+    .row-btns { display: flex; gap: 8px; margin-top: 6px; }
+    .btn-save { flex: 1; background: #1a73e8; color: #fff; border: none; padding: 12px; border-radius: 8px; font-weight: 700; font-size: 1rem; cursor: pointer; }
+    .btn-cancel { background: #e4e6eb; color: #333; border: none; padding: 12px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .status-msg { text-align: center; font-size: 0.85rem; color: #1a73e8; font-weight: 600; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Audio Shop App</h1>
+    <button class="icon-btn" onclick="openSettings()">Token</button>
+  </header>
+
+  <div id="status-bar" class="status-msg"></div>
+
+  <div class="controls">
+    <input type="text" id="search" placeholder="Search part, ID, or specs..." oninput="renderList()">
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-all" onclick="setFilter('ALL')">All Parts</button>
+    <button class="tab" id="tab-low" onclick="setFilter('LOW')">Low Stock Only</button>
+  </div>
+
+  <div id="stock-list">Loading inventory...</div>
+</div>
+
+<button class="fab" onclick="openNewPartModal()">+ New Part</button>
+
+<div class="modal" id="tx-modal">
+  <div class="modal-box">
+    <h2 id="tx-title">Update Stock</h2>
+    <input type="hidden" id="tx-id">
+    <label>Transaction Type</label>
+    <select id="tx-type">
+      <option value="OUT">OUT - Used in Repair (-)</option>
+      <option value="IN">IN - Purchased New Stock (+)</option>
+    </select>
+    <label>Quantity</label>
+    <input type="number" id="tx-qty" value="1" min="1">
+    <label>Job Card No. / Bill No.</label>
+    <input type="text" id="tx-job" placeholder="e.g., JC-105 or PUR-12">
+    <label>Audio Set Model</label>
+    <input type="text" id="tx-model" placeholder="e.g., Yamaha Amp / Sony Set">
+    <label>Notes (Optional)</label>
+    <input type="text" id="tx-notes" placeholder="e.g., Left channel output">
+    <div class="row-btns">
+      <button class="btn-cancel" onclick="closeModals()">Cancel</button>
+      <button class="btn-save" id="tx-save-btn" onclick="submitTransaction()">Save Entry</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="part-modal">
+  <div class="modal-box">
+    <h2>Add New Spare Part</h2>
+    <label>Part ID</label>
+    <input type="text" id="np-id" placeholder="e.g., AUD-008">
+    <label>Part Name</label>
+    <input type="text" id="np-name" placeholder="e.g., 2SC5200 Transistor">
+    <label>Category</label>
+    <input type="text" id="np-cat" placeholder="e.g., Semiconductors / ICs / Capacitors">
+    <label>Specs / Compatibility</label>
+    <input type="text" id="np-specs" placeholder="e.g., NPN 150W Toshiba">
+    <label>Low Stock Alert Level</label>
+    <input type="number" id="np-reorder" value="5">
+    <label>Unit Cost (INR)</label>
+    <input type="number" id="np-cost" value="0">
+    <div class="row-btns">
+      <button class="btn-cancel" onclick="closeModals()">Cancel</button>
+      <button class="btn-save" id="np-save-btn" onclick="submitNewPart()">Add Part</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="settings-modal">
+  <div class="modal-box">
+    <h2>GitHub Connection</h2>
+    <label>GitHub Username</label>
+    <input type="text" id="cfg-owner" value="kevin-beep1601">
+    <label>Repository Name</label>
+    <input type="text" id="cfg-repo" value="First_repo">
+    <label>Personal Access Token (github_pat_...)</label>
+    <input type="text" id="cfg-token" placeholder="Paste your token here">
+    <div class="row-btns">
+      <button class="btn-cancel" onclick="closeModals()">Close</button>
+      <button class="btn-save" onclick="saveSettings()">Save & Connect</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let inventory = [];
+  let filterMode = 'ALL';
+
+  function getCfg() {
+    return {
+      owner: localStorage.getItem('gh_owner') || 'kevin-beep1601',
+      repo: localStorage.getItem('gh_repo') || 'First_repo',
+      token: localStorage.getItem('gh_token') || ''
+    };
+  }
+
+  function cleanText(str) {
+    return String(str || '').replace(/,/g, ' -').replace(/[\r\n]+/g, ' ').trim();
+  }
+
+  function setStatus(msg) {
+    document.getElementById('status-bar').innerText = msg;
+  }
+
+  async function fetchGitHubFile(filename) {
+    const { owner, repo, token } = getCfg();
+    const url = 'https://github.com' + owner + '/' + repo + '/contents/' + filename + '?t=' + Date.now();
+    const headers = { 'Accept': 'application/vnd.github.v3+json' };
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    const res = await fetch(url, { headers });
+    if (!res.ok) throw new Error('Could not load ' + filename);
+    const data = await res.json();
+    const decoded = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ''))));
+    return { content: decoded, sha: data.sha };
+  }
+
+  async function updateGitHubFile(filename, newContent, sha, commitMsg) {
+    const { owner, repo, token } = getCfg();
+    if (!token) {
+      openSettings();
+      throw new Error('Please enter your GitHub Token first.');
+    }
+    const url = 'https://github.com' + owner + '/' + repo + '/contents/' + filename;
+    const encoded = btoa(unescape(encodeURIComponent(newContent)));
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: {
+        'Authorization': 'Bearer ' + token,
+        'Accept': 'application/vnd.github.v3+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ message: commitMsg, content: encoded, sha: sha })
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.message || 'Save failed');
+    }
+  }
+
+  async function loadData() {
+    setStatus('Syncing with GitHub...');
+    try {
+      const [itemsFile, logsFile] = await Promise.all([
+        fetchGitHubFile('items.csv'),
+        fetchGitHubFile('stock_log.csv')
+      ]);
+
+      const itemLines = itemsFile.content.trim().split('\n').slice(1);
+      const logLines = logsFile.content.trim().split('\n').slice(1);
+
+      const totals = {};
+      logLines.forEach(line => {
+        if (!line.trim()) return;
+        const cols = line.split(',');
+        const id = (cols[1] || '').trim();
+        const type = (cols[2] || '').trim().toUpperCase();
+        const qty = parseInt(cols[3], 10) || 0;
+        if (!totals[id]) totals[id] = 0;
+        totals[id] += (type === 'IN' ? qty : -qty);
+      });
+
+      inventory = itemLines.filter(l => l.trim()).map(line => {
+        const cols = line.split(',');
+        const id = (cols[0] || '').trim();
+        const name = (cols[1] || '').trim();
+        const cat = (cols[2] || '').trim();
+        const specs = (cols[3] || '').trim();
+        const reorder = parseInt(cols[4], 10) || 0;
+        const stock = totals[id] || 0;
+        return { id, name, cat, specs, reorder, stock };
+      });
+
+      setStatus('');
+      renderList();
+    } catch (e) {
+      setStatus('');
+      document.getElementById('stock-list').innerHTML = '<p style="color:#c5221f;text-align:center;">' + e.message + '. Tap Token at top right to check settings.</p>';
+    }
+  }
+
+  function renderList() {
+    const term = document.getElementById('search').value.toLowerCase();
+    
