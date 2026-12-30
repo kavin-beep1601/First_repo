@@ -10,7 +10,7 @@
     .container { max-width: 650px; margin: 0 auto; }
     header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     h1 { font-size: 1.3rem; margin: 0; }
-    .icon-btn { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 8px 12px; font-size: 0.9rem; cursor: pointer; font-weight: 600; }
+    .icon-btn { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 8px 14px; font-size: 0.9rem; cursor: pointer; font-weight: 600; }
     .controls { display: flex; gap: 8px; margin-bottom: 12px; }
     input[type="text"], input[type="number"], select { width: 100%; padding: 11px; font-size: 1rem; border: 1px solid #ccc; border-radius: 8px; background: #fff; }
     .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -40,24 +40,24 @@
 <div class="container">
   <header>
     <h1>Audio Shop App</h1>
-    <button class="icon-btn" onclick="openSettings()">Token</button>
+    <button class="icon-btn" id="btn-token">Token</button>
   </header>
 
   <div id="status-bar" class="status-msg"></div>
 
   <div class="controls">
-    <input type="text" id="search" placeholder="Search part, ID, or specs..." oninput="renderList()">
+    <input type="text" id="search" placeholder="Search part, ID, or specs...">
   </div>
 
   <div class="tabs">
-    <button class="tab active" id="tab-all" onclick="setFilter('ALL')">All Parts</button>
-    <button class="tab" id="tab-low" onclick="setFilter('LOW')">Low Stock Only</button>
+    <button class="tab active" id="tab-all">All Parts</button>
+    <button class="tab" id="tab-low">Low Stock Only</button>
   </div>
 
   <div id="stock-list">Loading inventory...</div>
 </div>
 
-<button class="fab" onclick="openNewPartModal()">+ New Part</button>
+<button class="fab" id="btn-new-part">+ New Part</button>
 
 <div class="modal" id="tx-modal">
   <div class="modal-box">
@@ -77,8 +77,8 @@
     <label>Notes (Optional)</label>
     <input type="text" id="tx-notes" placeholder="e.g., Left channel output">
     <div class="row-btns">
-      <button class="btn-cancel" onclick="closeModals()">Cancel</button>
-      <button class="btn-save" id="tx-save-btn" onclick="submitTransaction()">Save Entry</button>
+      <button class="btn-cancel" id="tx-cancel">Cancel</button>
+      <button class="btn-save" id="tx-save-btn">Save Entry</button>
     </div>
   </div>
 </div>
@@ -99,8 +99,8 @@
     <label>Unit Cost (INR)</label>
     <input type="number" id="np-cost" value="0">
     <div class="row-btns">
-      <button class="btn-cancel" onclick="closeModals()">Cancel</button>
-      <button class="btn-save" id="np-save-btn" onclick="submitNewPart()">Add Part</button>
+      <button class="btn-cancel" id="np-cancel">Cancel</button>
+      <button class="btn-save" id="np-save-btn">Add Part</button>
     </div>
   </div>
 </div>
@@ -115,15 +115,15 @@
     <label>Personal Access Token (github_pat_...)</label>
     <input type="text" id="cfg-token" placeholder="Paste your token here">
     <div class="row-btns">
-      <button class="btn-cancel" onclick="closeModals()">Close</button>
-      <button class="btn-save" onclick="saveSettings()">Save & Connect</button>
+      <button class="btn-cancel" id="cfg-cancel">Close</button>
+      <button class="btn-save" id="cfg-save">Save & Connect</button>
     </div>
   </div>
 </div>
 
 <script>
-  let inventory = [];
-  let filterMode = 'ALL';
+  var inventory = [];
+  var filterMode = 'ALL';
 
   function getCfg() {
     return {
@@ -142,36 +142,36 @@
   }
 
   async function fetchGitHubFile(filename) {
-    const { owner, repo, token } = getCfg();
-    const url = 'https://github.com' + owner + '/' + repo + '/contents/' + filename + '?t=' + Date.now();
-    const headers = { 'Accept': 'application/vnd.github.v3+json' };
-    if (token) headers['Authorization'] = 'Bearer ' + token;
-    const res = await fetch(url, { headers });
-    if (!res.ok) throw new Error('Could not load ' + filename);
-    const data = await res.json();
-    const decoded = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ''))));
+    var cfg = getCfg();
+    var url = 'https://github.com' + cfg.owner + '/' + cfg.repo + '/contents/' + filename + '?t=' + Date.now();
+    var headers = { 'Accept': 'application/vnd.github.v3+json' };
+    if (cfg.token) headers['Authorization'] = 'Bearer ' + cfg.token;
+    var res = await fetch(url, { headers: headers });
+    if (!res.ok) throw new Error('Could not load ' + filename + ' (Status ' + res.status + ')');
+    var data = await res.json();
+    var decoded = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ''))));
     return { content: decoded, sha: data.sha };
   }
 
   async function updateGitHubFile(filename, newContent, sha, commitMsg) {
-    const { owner, repo, token } = getCfg();
-    if (!token) {
+    var cfg = getCfg();
+    if (!cfg.token) {
       openSettings();
-      throw new Error('Please enter your GitHub Token first.');
+      throw new Error('Please paste your GitHub Token first.');
     }
-    const url = 'https://github.com' + owner + '/' + repo + '/contents/' + filename;
-    const encoded = btoa(unescape(encodeURIComponent(newContent)));
-    const res = await fetch(url, {
+    var url = 'https://github.com' + cfg.owner + '/' + cfg.repo + '/contents/' + filename;
+    var encoded = btoa(unescape(encodeURIComponent(newContent)));
+    var res = await fetch(url, {
       method: 'PUT',
       headers: {
-        'Authorization': 'Bearer ' + token,
+        'Authorization': 'Bearer ' + cfg.token,
         'Accept': 'application/vnd.github.v3+json',
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({ message: commitMsg, content: encoded, sha: sha })
     });
     if (!res.ok) {
-      const err = await res.json();
+      var err = await res.json();
       throw new Error(err.message || 'Save failed');
     }
   }
@@ -179,44 +179,47 @@
   async function loadData() {
     setStatus('Syncing with GitHub...');
     try {
-      const [itemsFile, logsFile] = await Promise.all([
+      var results = await Promise.all([
         fetchGitHubFile('items.csv'),
         fetchGitHubFile('stock_log.csv')
       ]);
+      var itemLines = results[0].content.trim().split('\n').slice(1);
+      var logLines = results[1].content.trim().split('\n').slice(1);
 
-      const itemLines = itemsFile.content.trim().split('\n').slice(1);
-      const logLines = logsFile.content.trim().split('\n').slice(1);
-
-      const totals = {};
-      logLines.forEach(line => {
+      var totals = {};
+      logLines.forEach(function(line) {
         if (!line.trim()) return;
-        const cols = line.split(',');
-        const id = (cols[1] || '').trim();
-        const type = (cols[2] || '').trim().toUpperCase();
-        const qty = parseInt(cols[3], 10) || 0;
+        var cols = line.split(',');
+        var id = (cols[1] || '').trim();
+        var type = (cols[2] || '').trim().toUpperCase();
+        var qty = parseInt(cols[3], 10) || 0;
         if (!totals[id]) totals[id] = 0;
         totals[id] += (type === 'IN' ? qty : -qty);
       });
 
-      inventory = itemLines.filter(l => l.trim()).map(line => {
-        const cols = line.split(',');
-        const id = (cols[0] || '').trim();
-        const name = (cols[1] || '').trim();
-        const cat = (cols[2] || '').trim();
-        const specs = (cols[3] || '').trim();
-        const reorder = parseInt(cols[4], 10) || 0;
-        const stock = totals[id] || 0;
-        return { id, name, cat, specs, reorder, stock };
+      inventory = itemLines.filter(function(l) { return l.trim(); }).map(function(line) {
+        var cols = line.split(',');
+        var id = (cols[0] || '').trim();
+        var name = (cols[1] || '').trim();
+        var cat = (cols[2] || '').trim();
+        var specs = (cols[3] || '').trim();
+        var reorder = parseInt(cols[4], 10) || 0;
+        var stock = totals[id] || 0;
+        return { id: id, name: name, cat: cat, specs: specs, reorder: reorder, stock: stock };
       });
 
       setStatus('');
       renderList();
     } catch (e) {
       setStatus('');
-      document.getElementById('stock-list').innerHTML = '<p style="color:#c5221f;text-align:center;">' + e.message + '. Tap Token at top right to check settings.</p>';
+      document.getElementById('stock-list').innerHTML = '<p style="color:#c5221f;text-align:center;">' + e.message + '</p>';
     }
   }
 
   function renderList() {
-    const term = document.getElementById('search').value.toLowerCase();
-    
+    var term = document.getElementById('search').value.toLowerCase();
+    var list = document.getElementById('stock-list');
+
+    var filtered = inventory.filter(function(item) {
+      var matchesSearch = item.name.toLowerCase().includes(term) ||
+      
